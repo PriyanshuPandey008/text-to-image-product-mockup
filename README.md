@@ -4,7 +4,7 @@
 
 A multimodal AI project exploring how text-to-image diffusion models can transform product descriptions into visual mockups. The project uses a pretrained Stable Diffusion pipeline as a baseline, with plans to adapt the model for product-focused generation and evaluate results using CLIP similarity and human feedback.
 
-> **Project status:** 🚧 In development — dataset preparation and baseline evaluation completed; product-focused adaptation is the next phase.
+> **Project status:** 🚧 Active — full-stack web application (**Mockup AI Studio** with React + FastAPI), baseline Stable Diffusion v1.5 inference, prompt enhancement, and OpenCLIP similarity evaluation are implemented; LoRA fine-tuning from Kaggle/Colab is in progress.
 
 ---
 
@@ -97,13 +97,13 @@ The initial experiments establish a baseline before product-focused fine-tuning.
 | Area | Technologies |
 |---|---|
 | Generative AI | Stable Diffusion 1.5, Latent Diffusion Models |
-| Deep Learning | PyTorch, Hugging Face Diffusers |
-| Evaluation | OpenCLIP, CLIP similarity, human evaluation |
-| Data Processing | Python, Pillow, COCO Captions |
-| Training Direction | LoRA fine-tuning |
-| Planned Backend | FastAPI |
-| Planned Frontend | React |
-| Development | VS Code, Google Colab, Git, GitHub |
+| Deep Learning | PyTorch, Hugging Face Diffusers, Transformers, Accelerate, PEFT, Safetensors |
+| Evaluation | OpenCLIP (`ViT-B-32`), CLIP image-text cosine similarity, human evaluation |
+| Data Processing | Python, Pillow, NumPy, COCO Captions |
+| Training Direction | LoRA fine-tuning (Google Colab / Kaggle GPU) |
+| Backend | FastAPI, Uvicorn, Pydantic, Python-Multipart |
+| Frontend | React.js, Vite, CSS3, Axios, React Router, Lucide React |
+| Testing & Tooling | Pytest, HTTPX, ESLint, Git, GitHub |
 
 ---
 
@@ -161,12 +161,29 @@ The galleries provide visual previews of the selected images. Product candidates
 - [x] Build product-candidate discovery and gallery scripts.
 - [x] Establish a pretrained Stable Diffusion baseline.
 - [x] Run preliminary human and CLIP-based evaluations.
+- [x] Develop the FastAPI inference backend with prompt enhancement and OpenCLIP similarity.
+- [x] Build the React web interface (Home and Work pages).
+- [x] Add backend API and LoRA inspector tests (`pytest`).
 - [ ] Refine the product-focused dataset.
-- [ ] Experiment with LoRA-based model adaptation.
-- [ ] Compare baseline and adapted-model results.
-- [ ] Develop the FastAPI inference backend.
-- [ ] Build the React demo interface.
-- [ ] Add automated tests and deployment documentation.
+- [ ] Upload Kaggle LoRA notebook & trained checkpoint and verify LoRA integration.
+- [ ] Compare baseline and LoRA-adapted model results.
+
+---
+
+## 🏗️ Web Application Architecture
+
+```text
+React Frontend (Vite, Port 5173)
+  ├── /          -> Home page ("Mockup AI Studio" hero + sample mockup)
+  └── /work      -> Work page (prompt, 7 product categories, style, background, preview, download)
+        │
+        ▼ (Axios HTTP JSON)
+FastAPI Backend (Uvicorn, Port 8000)
+  ├── GET  /health           -> Service health & output folder check
+  ├── GET  /api/model-info   -> Loaded base model, device, LoRA & CLIP status
+  ├── POST /api/generate     -> Prompt enhancement -> SD v1.5 (+ optional LoRA) -> PNG -> OpenCLIP similarity
+  └── GET  /outputs/<file>   -> Generated PNG product mockups
+```
 
 ---
 
@@ -174,32 +191,55 @@ The galleries provide visual previews of the selected images. Product candidates
 
 ```text
 text-to-image-product-mockup/
-├── backend/                     # Backend application
+├── backend/
+│   ├── app/
+│   │   ├── api/                 # FastAPI endpoints (/health, /api/model-info, /api/generate)
+│   │   ├── schemas/             # Pydantic validation schemas & product categories
+│   │   ├── services/            # Stable Diffusion v1.5, prompt enhancer, OpenCLIP similarity
+│   │   ├── utils/               # Logging & read-only LoRA checkpoint inspector
+│   │   ├── config.py            # Environment-driven configuration
+│   │   └── main.py              # FastAPI app entrypoint & static output mounting
+│   ├── tests/                   # Pytest unit & API tests
+│   ├── .env.example             # Backend environment variable template
+│   ├── pytest.ini
+│   └── requirements.txt
 ├── data/
 │   └── processed/
 │       ├── coco_subset/         # Dataset metadata and reports
 │       └── product_candidates/  # Candidate metadata and galleries
 ├── docs/
 │   └── data_preparation.md
-├── frontend/                    # Frontend application
-├── models/                      # Model-related code and configuration
+├── frontend/
+│   ├── src/
+│   │   ├── assets/              # Sample mockup illustration
+│   │   ├── components/          # Navigation header
+│   │   ├── pages/               # Home and Work pages
+│   │   ├── services/            # Axios API client
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example             # Frontend environment variable template
+│   ├── eslint.config.js
+│   ├── package.json
+│   └── vite.config.js
+├── models/                      # Place trained LoRA checkpoints here when ready
 ├── scripts/                     # Project utility scripts
 ├── tests/                       # Project-level tests
 ├── training/
 │   ├── artifacts/               # Training artifacts
 │   ├── configs/                 # Experiment configurations
 │   ├── experiments/             # Experiment records
-│   ├── notebooks/               # Research notebooks
+│   ├── notebooks/               # Research notebooks (Kaggle / Colab)
 │   └── src/
 │       ├── data/                # Dataset preparation scripts
-│       ├── evaluation/           # Evaluation code
-│       ├── models/               # Model code
-│       └── training/             # Training code
+│       ├── evaluation/          # Evaluation code
+│       ├── models/              # Model code
+│       └── training/            # Training code
 ├── .gitignore
 └── README.md
 ```
 
-Some directories may remain empty while their components are under development. Large datasets, model checkpoints, virtual environments, and temporary artifacts are intentionally excluded from Git.
+Some directories remain empty while LoRA training and notebook experiments are finalized. Large datasets, generated outputs, `node_modules/`, model checkpoints, and virtual environments are excluded from Git.
 
 ---
 
@@ -212,25 +252,82 @@ git clone https://github.com/PriyanshuPandey008/text-to-image-product-mockup.git
 cd text-to-image-product-mockup
 ```
 
-### 2. Create a Python environment
+### 2. Backend Setup (FastAPI + Stable Diffusion v1.5 + OpenCLIP)
 
-```bash
-python -m venv .venv
-```
-
-Activate it on Windows PowerShell:
+Create and activate a Python 3.10+ virtual environment:
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+Install backend dependencies:
 
-Install the dependencies required by the specific script or notebook you intend to run. A consolidated project requirements file and complete setup instructions will be added as the application develops.
+```powershell
+pip install -r backend\requirements.txt
+```
 
-### 4. Run baseline experiments
+Copy `backend/.env.example` to `backend/.env` and customize if needed:
 
-The initial baseline was executed in Google Colab with GPU acceleration. A compatible GPU runtime is recommended for image generation and model adaptation. CPU-only systems may be substantially slower.
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
+
+Key environment variables in `backend/.env`:
+- `BASE_MODEL_ID`: Base diffusion model (`stable-diffusion-v1-5/stable-diffusion-v1-5`).
+- `DEVICE`: `auto`, `cuda`, or `cpu`.
+- `LORA_CHECKPOINT_PATH`: Optional path to a `.safetensors`, `.pt`, or PEFT LoRA directory. The backend inspects `state_dict` keys safely before loading and falls back to baseline SD v1.5 if missing or incompatible.
+- `ENABLE_CLIP_EVAL`: Set `true` to compute OpenCLIP cosine similarity (`Image-Text Similarity`).
+- `LLM_API_KEY` / `LLM_API_URL`: Optional OpenAI-compatible endpoint for prompt enhancement (uses local product-photography prompt enhancement when unset).
+
+Run the backend server from the `backend/` folder:
+
+```powershell
+cd backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### 3. Frontend Setup (React + Vite)
+
+Copy `frontend/.env.example` to `frontend/.env`:
+
+```powershell
+Copy-Item frontend\.env.example frontend\.env
+```
+
+Install dependencies and start the Vite dev server:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
+
+### 4. Running Tests & Linting
+
+Backend tests (`pytest` + FastAPI `TestClient`):
+
+```powershell
+cd backend
+pytest
+```
+
+Frontend lint & production build:
+
+```powershell
+cd frontend
+npm run lint
+npm run build
+```
+
+### 5. GPU Training & Fast Inference (Kaggle / Google Colab)
+
+Running Stable Diffusion v1.5 on a local CPU works as a fallback (`float32`), but takes several minutes per image. For fast training and generation:
+1. Train your LoRA adapter on **Kaggle** (GPU T4 x2 / P100) or **Google Colab** (Tesla T4).
+2. Save the notebook into `training/notebooks/` and the exported LoRA checkpoint (`.safetensors`, `.pt`, or PEFT adapter folder) into `models/`.
+3. Point `LORA_CHECKPOINT_PATH` in `backend/.env` to your saved checkpoint (for example, `models/product_lora.safetensors`) and restart the FastAPI server—the backend will inspect the checkpoint keys and verify compatibility automatically.
 
 For the pretrained model and its configuration, refer to the [Stable Diffusion v1.5 model card](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5).
 

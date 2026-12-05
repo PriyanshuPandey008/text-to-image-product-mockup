@@ -1,0 +1,15 @@
+{
+  "project": "Mockup AI Studio",
+  "base_model": "stabilityai/stable-diffusion-xl-base-1.0",
+  "dataset_root": "/kaggle/input/notebooks/priyanshupandey008/coco-product-dataset-curation-mockup-ai-studio/COCO_Product_Curated",
+  "training_records_available": 90602,
+  "max_train_samples": 90602,
+  "max_train_steps": 1500,
+  "training_resolution": 640,
+  "lora_rank": 16,
+  "learning_rate": 0.0001,
+  "gpu": "Tesla T4",
+  "training_time_hours": 0.832,
+  "adapter_path": "/kaggle/working/mockup_ai_studio_sdxl/sdxl_product_lora/pytorch_lora_weights.safetensors",
+  "seed": 42
+}

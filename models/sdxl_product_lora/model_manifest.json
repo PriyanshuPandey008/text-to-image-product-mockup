@@ -1,0 +1,15 @@
+{
+    "project": "Mockup AI Studio",
+    "created_at_utc": "2026-11-26T03:12:23.498608+00:00",
+    "base_model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+    "vae_model_id": "madebyollin/sdxl-vae-fp16-fix",
+    "adapter_file": "pytorch_lora_weights.safetensors",
+    "adapter_format": "Diffusers SDXL LoRA",
+    "lora_rank": 16,
+    "training_resolution": 640,
+    "recommended_generation_resolution": 1024,
+    "recommended_lora_scale": 0.85,
+    "recommended_inference_steps": 30,
+    "recommended_guidance_scale": 6.0,
+    "prompt_helper_model": "Qwen/Qwen2.5-0.5B-Instruct"
+}

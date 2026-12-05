@@ -19,6 +19,7 @@ cython_debug/
 
 # Python environments
 .venv/
+.venv-old/
 venv/
 env/
 ENV/
@@ -103,7 +104,15 @@ tempCodeRunnerFile.py
 *.ckpt
 *.pt
 *.pth
+*.bin
 
 # Dataset images and generated review gallery
 data/processed/coco_subset/images/
 data/processed/coco_subset/review_gallery.jpg
+data/processed/*.zip*
+
+# Generated web app outputs & frontend build artifacts
+backend/outputs/
+backend/logs/
+frontend/node_modules/
+frontend/dist/
