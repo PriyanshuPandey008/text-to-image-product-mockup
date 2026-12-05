@@ -1,16 +1,16 @@
-# 🎨 Text-to-Image Product Mockup Generator
+# 🎨 Text-to-Image Product Mockup Generator (Mockup AI Studio)
 
 ### Turning natural-language ideas into visual product concepts with Generative AI
 
-A multimodal AI project exploring how text-to-image diffusion models can transform product descriptions into visual mockups. The project uses a pretrained Stable Diffusion pipeline as a baseline, with plans to adapt the model for product-focused generation and evaluate results using CLIP similarity and human feedback.
+A multimodal AI project and full-stack web application exploring how text-to-image diffusion models transform product descriptions into studio-style visual mockups. Starting from a pretrained **Stable Diffusion v1.5** baseline, the project evolved into **Mockup AI Studio** powered by **Stable Diffusion XL (SDXL Base 1.0)**, a **Rank-16 Product LoRA** trained on Kaggle, **Qwen 2.5** prompt enhancement, and **OpenCLIP** image-text similarity evaluation.
 
-> **Project status:** 🚧 Active — full-stack web application (**Mockup AI Studio** with React + FastAPI), baseline Stable Diffusion v1.5 inference, prompt enhancement, and OpenCLIP similarity evaluation are implemented; LoRA fine-tuning from Kaggle/Colab is in progress.
+> **Project status:** 🚀 Active — full-stack web application (**Mockup AI Studio** with React + FastAPI), **SDXL Base 1.0** + `sdxl-vae-fp16-fix` inference, **Rank-16 SDXL Product LoRA** (`pytorch_lora_weights.safetensors` verified via SHA-256), **Qwen/Qwen2.5-0.5B-Instruct** prompt enhancement, and **OpenCLIP (`ViT-B-32`)** similarity evaluation are implemented and benchmarked.
 
 ---
 
 ## ✨ Project Vision
 
-Imagine describing a product in a sentence and getting a visual concept in seconds.
+Imagine describing a product in a sentence and getting a studio-style visual concept with consistent lighting, framing, and surface presentation.
 
 For example:
 
@@ -18,7 +18,7 @@ For example:
 - 🧴 *"A premium amber perfume bottle with elegant minimalist packaging."*
 - 🥤 *"A reusable stainless-steel water bottle with a modern, matte finish."*
 
-The goal is to explore a workflow that turns these descriptions into useful visual starting points for product ideation, concept exploration, and mockup creation.
+The goal is to explore a complete end-to-end workflow that turns natural-language descriptions into visual starting points for product ideation, concept exploration, and mockup creation.
 
 **Note:** Generated images are AI-created concepts, not guaranteed production-ready product designs.
 
@@ -26,69 +26,68 @@ The goal is to explore a workflow that turns these descriptions into useful visu
 
 ## 🎯 Project Objectives
 
-- Build a working text-to-image generation pipeline using a pretrained diffusion model.
-- Prepare and investigate a manageable subset of COCO Captions data.
-- Explore product-focused data selection and model adaptation using LoRA.
-- Evaluate generated images using human ratings and CLIP-based text-image similarity.
-- Develop a full-stack demo with a React frontend and FastAPI backend.
-- Document experiments, limitations, and reproducible setup steps.
+- Prepare, validate, and curate product-focused subsets from the COCO Captions dataset.
+- Establish a baseline text-to-image generation pipeline and evaluation rubric.
+- Adapt **SDXL Base 1.0** for studio product mockup generation using **LoRA** fine-tuning on GPU.
+- Enhance user prompts cleanly using **Qwen 2.5** (or external LLM / safe deterministic fallback) while preserving exact product attributes.
+- Evaluate generated images using **OpenCLIP** image-text cosine similarity and human feedback.
+- Build a full-stack web studio (**React + Vite** frontend and **FastAPI** backend) with live progress tracking, gallery persistence, and model diagnostics.
 
 ---
 
-## 🤖 Pretrained Model
+## 🤖 Models & Pipeline
 
-### Stable Diffusion v1.5
+### 1. Current Studio Model — SDXL Base 1.0 + Trained Product LoRA
 
-**Model:** [`stable-diffusion-v1-5/stable-diffusion-v1-5`](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5)
-
-We use the pretrained **Stable Diffusion v1.5** text-to-image model as the baseline for our product mockup generation experiments. The model uses latent diffusion to generate images conditioned on natural-language prompts. It is loaded using Hugging Face Diffusers and run on a GPU-enabled Google Colab runtime.
-
-**Baseline configuration**
+- **Base Model:** [`stabilityai/stable-diffusion-xl-base-1.0`](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) (`StableDiffusionXLPipeline`)
+- **VAE Model:** [`madebyollin/sdxl-vae-fp16-fix`](https://huggingface.co/madebyollin/sdxl-vae-fp16-fix)
+- **Product LoRA Adapter:** Diffusers SDXL LoRA (`models/sdxl_product_lora/pytorch_lora_weights.safetensors`, Rank `16`, `1,120` tensor keys, SHA-256 verified)
+- **Prompt Enhancer:** [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (with optional OpenAI-compatible LLM API override and deterministic local fallback)
+- **Similarity Evaluator:** OpenCLIP `ViT-B-32` (`laion2b_s34b_b79k`)
 
 | Parameter | Configuration |
 |---|---|
-| Model | Stable Diffusion v1.5 |
-| Framework | PyTorch and Hugging Face Diffusers |
-| Runtime | Google Colab |
-| GPU | NVIDIA Tesla T4 |
-| Image resolution | 512 × 512 pixels |
-| Inference steps | 25 |
-| Guidance scale | 7.5 |
-| Random seeds | 42 for the initial experiment; 100–104 for the five-image gallery |
-| Evaluation | Human ratings and OpenCLIP image-text cosine similarity |
+| Base diffusion model | `stabilityai/stable-diffusion-xl-base-1.0` |
+| VAE | `madebyollin/sdxl-vae-fp16-fix` |
+| LoRA architecture & rank | Diffusers SDXL LoRA, Rank `16` |
+| LoRA training dataset | `COCO_Product_Curated` (`90,602` training records on Kaggle) |
+| LoRA training setup | `640 × 640` resolution, `1,500` steps, `lr=0.0001`, seed `42`, Tesla T4 (`0.832` hrs) |
+| Inference resolution | `1024 × 1024` standard (`640 × 640` fast mode) across 5 aspect ratios |
+| Recommended inference settings | `30` steps, guidance scale `6.0`, LoRA scale `0.85` |
+| Precision | `float16` on CUDA GPU; `bfloat16` (or `float32`) on CPU |
+| Evaluation | OpenCLIP `ViT-B-32` (`laion2b_s34b_b79k`) cosine similarity + human ratings |
 
-The pretrained model is used for baseline inference. Product-focused LoRA fine-tuning is planned as a subsequent experiment.
+> **Important:** The LoRA adapter (`pytorch_lora_weights.safetensors`) is not a standalone image-generation model—it must be loaded with `stabilityai/stable-diffusion-xl-base-1.0` (the backend enforces this check automatically).
 
-**Research paper:** [High-Resolution Image Synthesis with Latent Diffusion Models — CVPR 2022](https://arxiv.org/abs/2112.10752)
+**Research paper:** [SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis](https://arxiv.org/abs/2307.01952)
 
-**Model license:** Review the model's [license and usage conditions](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5) before using or redistributing generated outputs.
+**Model license:** Review the [SDXL Base 1.0 license](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) and [Qwen 2.5 license](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) before redistributing models or generated outputs.
+
+### 2. Initial Baseline Model — Stable Diffusion v1.5 (Phase 1)
+
+Before upgrading to SDXL, an initial baseline was built using [`stable-diffusion-v1-5/stable-diffusion-v1-5`](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5) on a Google Colab Tesla T4 GPU (`512 × 512` resolution, `25` inference steps, guidance scale `7.5`, seeds `42` and `100–104`), providing the reference benchmark for prompt adherence and product quality.
 
 ---
 
 ## 🧠 How It Works
 
 ```text
-Natural-Language Prompt
+Natural-Language Product Description + Studio Controls
+(Category, Color, Material, Style, Background, Lighting, Camera Angle)
           │
           ▼
-Prompt Encoding
+Prompt Enhancement & Attribute Guard
+(Optional LLM API -> Qwen/Qwen2.5-0.5B-Instruct -> Deterministic Local Fallback)
           │
           ▼
-Stable Diffusion v1.5
+SDXL Base 1.0 + sdxl-vae-fp16-fix + Product LoRA (Rank 16, Scale 0.85)
           │
           ▼
-AI-Generated Image
+Generated PNG Product Mockup(s) + Metadata JSON
           │
           ▼
-Evaluation
-(CLIP Similarity + Human Ratings)
-          │
-          ▼
-Future: Product-Focused Adaptation
-and Interactive Web Application
+OpenCLIP (ViT-B-32) Image-Text Similarity Evaluation & Studio Gallery
 ```
-
-The initial experiments establish a baseline before product-focused fine-tuning. This provides a reference point for comparing future improvements.
 
 ---
 
@@ -96,39 +95,32 @@ The initial experiments establish a baseline before product-focused fine-tuning.
 
 | Area | Technologies |
 |---|---|
-| Generative AI | Stable Diffusion 1.5, Latent Diffusion Models |
+| Generative AI | Stable Diffusion XL (`SDXL Base 1.0`), `sdxl-vae-fp16-fix`, Diffusers Product LoRA (Rank 16), Stable Diffusion v1.5 (initial baseline) |
+| Prompt Engineering | `Qwen/Qwen2.5-0.5B-Instruct`, optional OpenAI-compatible LLM API, rule-based fallback with attribute preservation |
 | Deep Learning | PyTorch, Hugging Face Diffusers, Transformers, Accelerate, PEFT, Safetensors |
-| Evaluation | OpenCLIP (`ViT-B-32`), CLIP image-text cosine similarity, human evaluation |
-| Data Processing | Python, Pillow, NumPy, COCO Captions |
-| Training Direction | LoRA fine-tuning (Google Colab / Kaggle GPU) |
-| Backend | FastAPI, Uvicorn, Pydantic, Python-Multipart |
-| Frontend | React.js, Vite, CSS3, Axios, React Router, Lucide React |
-| Testing & Tooling | Pytest, HTTPX, ESLint, Git, GitHub |
+| Evaluation | OpenCLIP (`ViT-B-32`, `laion2b_s34b_b79k`), CLIP image-text cosine similarity, human evaluation |
+| Data Processing | Python, Pillow, NumPy, COCO Captions (`COCO_Product_Curated`) |
+| Training Environment | Kaggle GPU (`Tesla T4`), Google Colab (`Tesla T4`) |
+| Backend | FastAPI, Uvicorn, Pydantic / `pydantic-settings`, HTTPX, `psutil`, Python-Multipart |
+| Frontend | React.js (`18`), Vite (`7`), CSS3, Axios, React Router (`7`), Lucide React |
+| Testing & Tooling | Pytest, ESLint, Git, GitHub |
 
 ---
 
-## 📊 Current Progress
+## 📊 Current Progress & Benchmarks
 
-### 1. Dataset Preparation
+### 1. Dataset Preparation (COCO Captions)
 
-- Inspected the COCO Captions dataset.
-- Created a reproducible subset containing 1,000 training images and 100 validation images.
-- Verified image availability and generated dataset quality reports.
-- Developed scripts to identify potential product-related image candidates.
-- Generated visual review galleries and candidate metadata.
+- Audited the COCO 2017 Captions dataset (`118,287` train images / `591,753` captions; `5,000` validation images / `25,014` captions; `0` missing files).
+- Created a reproducible subset (`1,000` training images / `5,006` captions and `100` validation images / `502` captions, seed `42`).
+- Built dataset verification, quality analysis, keyword-based product candidate discovery, labeling, and visual review gallery scripts.
+- Curated `90,602` product-focused training records (`COCO_Product_Curated`) on Kaggle for SDXL LoRA fine-tuning.
 
-**Dataset limitation:** COCO Captions contains general everyday scenes, not a dedicated product-mockup dataset. Automatically selected candidates may include irrelevant images and require further filtering.
+**Dataset limitation:** COCO Captions contains general everyday scenes rather than clean studio product photography, and early keyword matching produced false positives on cluttered backgrounds.
 
-### 2. Stable Diffusion Baseline
+### 2. Phase 1 Baseline (Stable Diffusion v1.5)
 
-- Loaded pretrained Stable Diffusion v1.5 in Google Colab using a Tesla T4 GPU.
-- Generated an initial product-style image.
-- Created a five-prompt experiment gallery covering headphones, perfume, watches, sports shoes, and water bottles.
-- Recorded generation settings and experiment metadata.
-
-### 3. Preliminary Evaluation
-
-Five generated images were rated on a 1–5 human evaluation rubric.
+- Five generated images (`512 × 512`, `25` steps, CFG `7.5`) were evaluated on a 1–5 human rubric and with OpenCLIP:
 
 | Evaluation dimension | Average rating |
 |---|---:|
@@ -137,36 +129,45 @@ Five generated images were rated on a 1–5 human evaluation rubric.
 | Composition | 3.6/5 |
 | Visual quality | 3.8/5 |
 
-The initial OpenCLIP evaluation produced a mean image-text cosine similarity of **0.3023** across the same five prompts and generated images.
+- Preliminary OpenCLIP mean image-text cosine similarity across the 5 prompts: **0.3023**.
 
-These are preliminary exploratory results from a small sample, not statistically conclusive evidence. The similarity score is specific to the evaluation implementation and should primarily be used for comparisons under the same setup.
+### 3. SDXL Base 1.0 vs. Product LoRA Benchmark (Kaggle)
+
+Trained a Rank-16 SDXL Product LoRA (`1,500` steps at `640 × 640`, `lr=0.0001`, Tesla T4 GPU) and benchmarked **Base SDXL 1.0** vs. **SDXL + Product LoRA** (`lora_scale=0.85`, `1024 × 1024`, `30` inference steps) across five standardized studio product prompts:
+
+| Product | Seed | Base SDXL CLIP Cosine | SDXL + LoRA CLIP Cosine | Difference |
+|---|---:|---:|---:|---:|
+| `headphones` | 100 | 0.2890 | 0.2925 | +0.0034 |
+| `perfume` | 101 | 0.3332 | 0.3393 | +0.0061 |
+| `wristwatch` | 102 | 0.3204 | 0.3385 | +0.0182 |
+| `sports_shoe` | 103 | 0.3220 | 0.3392 | +0.0172 |
+| `water_bottle` | 104 | 0.3681 | 0.3423 | -0.0258 |
+
+These are small-sample exploratory benchmarks; CLIP cosine similarity measures text-image alignment rather than overall commercial aesthetics.
 
 ---
 
-## 🖼️ Dataset Review Galleries
+## 🖼️ Galleries & Visual Artifacts
 
-Visual inspection helps us understand the quality and limitations of our data before model adaptation.
-
-- **COCO subset review gallery:** [`data/processed/coco_subset/review_gallery.jpg`](data/processed/coco_subset/review_gallery.jpg)
+- **COCO subset review gallery:** [`data/processed/coco_subset/review_gallery.jpg`](data/processed/coco_subset/review_gallery.jpg) *(excluded from Git; generated locally)*
 - **Product candidate review gallery:** [`data/processed/product_candidates/candidate_review_gallery.jpg`](data/processed/product_candidates/candidate_review_gallery.jpg)
-
-The galleries provide visual previews of the selected images. Product candidates are automatically identified and are not all manually verified product images.
+- **SDXL Base vs. Product LoRA comparison gallery:** [`models/sdxl_product_lora/sdxl_base_vs_lora_gallery.png`](models/sdxl_product_lora/sdxl_base_vs_lora_gallery.png)
+- **SDXL CLIP comparison chart:** [`models/sdxl_product_lora/sdxl_clip_comparison.png`](models/sdxl_product_lora/sdxl_clip_comparison.png)
+- **Example SDXL + LoRA generation:** [`models/sdxl_product_lora/example_luxury_glass_hourglass.png`](models/sdxl_product_lora/example_luxury_glass_hourglass.png)
 
 ---
 
-## 🔬 Next Steps
+## 🔬 Project Checklist
 
-- [x] Inspect the COCO Captions dataset.
-- [x] Prepare a manageable training and validation subset.
-- [x] Build product-candidate discovery and gallery scripts.
-- [x] Establish a pretrained Stable Diffusion baseline.
-- [x] Run preliminary human and CLIP-based evaluations.
-- [x] Develop the FastAPI inference backend with prompt enhancement and OpenCLIP similarity.
-- [x] Build the React web interface (Home and Work pages).
-- [x] Add backend API and LoRA inspector tests (`pytest`).
-- [ ] Refine the product-focused dataset.
-- [ ] Upload Kaggle LoRA notebook & trained checkpoint and verify LoRA integration.
-- [ ] Compare baseline and LoRA-adapted model results.
+- [x] Inspect the COCO Captions dataset and prepare reproducible train/val subsets.
+- [x] Build product-candidate discovery, labeling, and visual gallery scripts.
+- [x] Establish a pretrained Stable Diffusion v1.5 baseline and preliminary human/CLIP evaluations.
+- [x] Train an **SDXL Base 1.0 Product LoRA** (Rank 16) on Kaggle GPU and benchmark Base vs. LoRA outputs.
+- [x] Develop the FastAPI inference backend with SDXL + LoRA, Qwen 2.5 prompt enhancement, OpenCLIP evaluation, and live step-progress tracking.
+- [x] Build the 4-page React web studio (`/`, `/work`, `/gallery`, `/models`).
+- [x] Add backend API and read-only LoRA checkpoint inspector tests (`pytest`).
+- [ ] Curate cleaner studio-only product training data and train longer at native `1024 × 1024` resolution.
+- [ ] Deploy inference on a dedicated GPU backend or switch local fallback to a lightweight/distilled model for fast CPU previews.
 
 ---
 
@@ -174,15 +175,25 @@ The galleries provide visual previews of the selected images. Product candidates
 
 ```text
 React Frontend (Vite, Port 5173)
-  ├── /          -> Home page ("Mockup AI Studio" hero + sample mockup)
-  └── /work      -> Work page (prompt, 7 product categories, style, background, preview, download)
+  ├── /          -> Home page (Hero, architecture overview & Kaggle benchmark presets)
+  ├── /work      -> Studio Workspace (8 categories, color, material, style, background,
+  │                 lighting, camera angle, 5 aspect ratios, standard/fast mode,
+  │                 LoRA/steps/CFG/seed controls, prompt preview & live step progress)
+  ├── /gallery   -> Studio Creations (saved PNGs + metadata) & Kaggle Base vs. LoRA tab
+  └── /models    -> Model & Runtime Diagnostics (SDXL, LoRA SHA-256, Qwen, CLIP, CPU/GPU/RAM & warmup)
         │
-        ▼ (Axios HTTP JSON)
+        ▼ (Axios HTTP JSON + Vite Proxy)
 FastAPI Backend (Uvicorn, Port 8000)
-  ├── GET  /health           -> Service health & output folder check
-  ├── GET  /api/model-info   -> Loaded base model, device, LoRA & CLIP status
-  ├── POST /api/generate     -> Prompt enhancement -> SD v1.5 (+ optional LoRA) -> PNG -> OpenCLIP similarity
-  └── GET  /outputs/<file>   -> Generated PNG product mockups
+  ├── GET  /health                        -> Service health, output dir & LoRA check
+  ├── GET  /api/model-info                -> Base SDXL, VAE, LoRA, Qwen, CLIP & hardware diagnostics
+  ├── POST /api/model-load                -> Preload SDXL + Product LoRA into memory
+  ├── POST /api/enhance-prompt            -> Preview prompt enhancement (LLM / Qwen 2.5 / local fallback)
+  ├── POST /api/generate                  -> Prompt enhance -> SDXL + LoRA -> PNG/JSON -> OpenCLIP score
+  ├── GET  /api/generate-progress/{id}    -> Real-time step-by-step diffusion progress snapshot
+  ├── GET  /api/gallery                   -> Saved local studio mockups and metadata
+  ├── GET  /api/kaggle-showcase           -> Kaggle LoRA config, benchmarks & comparison assets
+  ├── GET  /outputs/<file>                -> Generated PNG product mockups
+  └── GET  /kaggle-artifacts/<file>       -> Static Kaggle Base vs. LoRA showcase images
 ```
 
 ---
@@ -193,27 +204,27 @@ FastAPI Backend (Uvicorn, Port 8000)
 text-to-image-product-mockup/
 ├── backend/
 │   ├── app/
-│   │   ├── api/                 # FastAPI endpoints (/health, /api/model-info, /api/generate)
-│   │   ├── schemas/             # Pydantic validation schemas & product categories
-│   │   ├── services/            # Stable Diffusion v1.5, prompt enhancer, OpenCLIP similarity
-│   │   ├── utils/               # Logging & read-only LoRA checkpoint inspector
+│   │   ├── api/                 # FastAPI endpoints & static artifact/output handlers
+│   │   ├── schemas/             # Pydantic schemas, 8 categories & 5 aspect ratios
+│   │   ├── services/            # SDXL+LoRA diffusion, Qwen prompt enhancer, OpenCLIP, progress tracker
+│   │   ├── utils/               # Logging, hardware diagnostics & read-only LoRA inspector
 │   │   ├── config.py            # Environment-driven configuration
-│   │   └── main.py              # FastAPI app entrypoint & static output mounting
-│   ├── tests/                   # Pytest unit & API tests
+│   │   └── main.py              # FastAPI app entrypoint, CORS & static mounts
+│   ├── tests/                   # Pytest unit & FastAPI TestClient suites
 │   ├── .env.example             # Backend environment variable template
 │   ├── pytest.ini
 │   └── requirements.txt
 ├── data/
 │   └── processed/
-│       ├── coco_subset/         # Dataset metadata and reports
-│       └── product_candidates/  # Candidate metadata and galleries
+│       ├── coco_subset/         # Subset manifest, captions JSON & quality reports
+│       └── product_candidates/  # Candidate metadata & review gallery
 ├── docs/
 │   └── data_preparation.md
 ├── frontend/
 │   ├── src/
 │   │   ├── assets/              # Sample mockup illustration
-│   │   ├── components/          # Navigation header
-│   │   ├── pages/               # Home and Work pages
+│   │   ├── components/          # Navigation bar
+│   │   ├── pages/               # Home, Work, Gallery, and ModelInfo pages
 │   │   ├── services/            # Axios API client
 │   │   ├── App.jsx
 │   │   ├── index.css
@@ -221,25 +232,28 @@ text-to-image-product-mockup/
 │   ├── .env.example             # Frontend environment variable template
 │   ├── eslint.config.js
 │   ├── package.json
-│   └── vite.config.js
-├── models/                      # Place trained LoRA checkpoints here when ready
-├── scripts/                     # Project utility scripts
-├── tests/                       # Project-level tests
+│   └── vite.config.js           # Dev server & API proxy configuration
+├── models/
+│   └── sdxl_product_lora/       # Manifest, training_config.json, SHA256SUMS.txt,
+│                                # CLIP CSV/chart & Base vs. LoRA galleries
+│                                # (place pytorch_lora_weights.safetensors here locally)
+├── scripts/
+├── tests/
 ├── training/
-│   ├── artifacts/               # Training artifacts
-│   ├── configs/                 # Experiment configurations
-│   ├── experiments/             # Experiment records
-│   ├── notebooks/               # Research notebooks (Kaggle / Colab)
+│   ├── artifacts/
+│   ├── configs/
+│   ├── experiments/
+│   ├── notebooks/               # Kaggle / Colab notebooks
 │   └── src/
-│       ├── data/                # Dataset preparation scripts
-│       ├── evaluation/          # Evaluation code
-│       ├── models/              # Model code
-│       └── training/            # Training code
+│       ├── data/                # COCO subsetting, verification & candidate scripts
+│       ├── evaluation/
+│       ├── models/
+│       └── training/
 ├── .gitignore
 └── README.md
 ```
 
-Some directories remain empty while LoRA training and notebook experiments are finalized. Large datasets, generated outputs, `node_modules/`, model checkpoints, and virtual environments are excluded from Git.
+Large model weights (`*.safetensors`, `*.pt`, `*.bin`), datasets/archives, generated outputs (`backend/outputs/`), logs (`backend/logs/`), `node_modules/`, `dist/`, `.env` files, and virtual environments are excluded from Git.
 
 ---
 
@@ -252,7 +266,7 @@ git clone https://github.com/PriyanshuPandey008/text-to-image-product-mockup.git
 cd text-to-image-product-mockup
 ```
 
-### 2. Backend Setup (FastAPI + Stable Diffusion v1.5 + OpenCLIP)
+### 2. Backend Setup (FastAPI + SDXL + LoRA + Qwen 2.5 + OpenCLIP)
 
 Create and activate a Python 3.10+ virtual environment:
 
@@ -267,24 +281,26 @@ Install backend dependencies:
 pip install -r backend\requirements.txt
 ```
 
-Copy `backend/.env.example` to `backend/.env` and customize if needed:
+Copy `backend/.env.example` to `backend/.env`:
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
 ```
 
 Key environment variables in `backend/.env`:
-- `BASE_MODEL_ID`: Base diffusion model (`stable-diffusion-v1-5/stable-diffusion-v1-5`).
-- `DEVICE`: `auto`, `cuda`, or `cpu`.
-- `LORA_CHECKPOINT_PATH`: Optional path to a `.safetensors`, `.pt`, or PEFT LoRA directory. The backend inspects `state_dict` keys safely before loading and falls back to baseline SD v1.5 if missing or incompatible.
-- `ENABLE_CLIP_EVAL`: Set `true` to compute OpenCLIP cosine similarity (`Image-Text Similarity`).
-- `LLM_API_KEY` / `LLM_API_URL`: Optional OpenAI-compatible endpoint for prompt enhancement (uses local product-photography prompt enhancement when unset).
+- `BASE_MODEL_ID`: `stabilityai/stable-diffusion-xl-base-1.0`
+- `VAE_MODEL_ID`: `madebyollin/sdxl-vae-fp16-fix`
+- `DEVICE`: `auto`, `cuda`, or `cpu`
+- `LORA_CHECKPOINT_PATH`: `models/sdxl_product_lora/pytorch_lora_weights.safetensors` (verifies architecture and `SHA256SUMS.txt` automatically; falls back to Base SDXL if missing)
+- `LORA_SCALE`: `0.85`
+- `ENABLE_QWEN_PROMPT_ENHANCER`: `true` (`Qwen/Qwen2.5-0.5B-Instruct`)
+- `ENABLE_CLIP_EVAL`: `true` (`ViT-B-32` / `laion2b_s34b_b79k`)
+- `LLM_API_KEY` / `LLM_API_URL`: Optional OpenAI-compatible endpoint for prompt enhancement
 
-Run the backend server from the `backend/` folder:
+Run the backend server from the repository root (or `backend/`):
 
 ```powershell
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir backend
 ```
 
 ### 3. Frontend Setup (React + Vite)
@@ -303,7 +319,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open `http://localhost:5173` in your browser (Swagger API docs are available at `http://localhost:8000/docs`).
 
 ### 4. Running Tests & Linting
 
@@ -322,46 +338,31 @@ npm run lint
 npm run build
 ```
 
-### 5. GPU Training & Fast Inference (Kaggle / Google Colab)
+### 5. Hardware & GPU Note
 
-Running Stable Diffusion v1.5 on a local CPU works as a fallback (`float32`), but takes several minutes per image. For fast training and generation:
-1. Train your LoRA adapter on **Kaggle** (GPU T4 x2 / P100) or **Google Colab** (Tesla T4).
-2. Save the notebook into `training/notebooks/` and the exported LoRA checkpoint (`.safetensors`, `.pt`, or PEFT adapter folder) into `models/`.
-3. Point `LORA_CHECKPOINT_PATH` in `backend/.env` to your saved checkpoint (for example, `models/product_lora.safetensors`) and restart the FastAPI server—the backend will inspect the checkpoint keys and verify compatibility automatically.
-
-For the pretrained model and its configuration, refer to the [Stable Diffusion v1.5 model card](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5).
-
----
-
-## 📈 Evaluation Strategy
-
-Future experiments will compare the baseline and adapted pipeline using:
-
-- **Human evaluation:** Recognizability, prompt adherence, composition, and visual quality.
-- **CLIP similarity:** Image-text alignment using a consistent evaluation implementation.
-- **Qualitative comparisons:** Side-by-side image galleries generated with documented prompts and settings.
-
-Comparisons should use consistent prompts, settings, and evaluation procedures wherever possible.
+Running **SDXL Base 1.0** (+ Qwen 2.5 + OpenCLIP) on a **CPU-only** system is intended only as a diagnostic fallback—SDXL requires tens of minutes per denoising step on CPU and high system RAM. For interactive generation and LoRA training, run the backend on a **CUDA GPU** (12+ GB VRAM recommended, or Kaggle/Colab Tesla T4). Place your exported `pytorch_lora_weights.safetensors` into `models/sdxl_product_lora/` and verify it against `SHA256SUMS.txt`.
 
 ---
 
 ## ⚠️ Limitations
 
-- COCO Captions is a general-purpose dataset and is not specifically designed for product mockups.
-- Candidate discovery is keyword-based and can produce false positives.
-- Baseline evaluation currently covers only five generated images.
-- CLIP similarity does not fully measure aesthetics, realism, or practical design usefulness.
-- Product-focused adaptation, the web application, and deployment remain future work.
+- **CPU inference latency:** SDXL Base 1.0 is far too compute- and memory-intensive for real-time local CPU inference when a CUDA GPU is unavailable.
+- **LoRA training constraints:** The current Product LoRA was trained at `640 × 640` for `1,500` steps across `90,602` records on a Tesla T4, yielding modest gains on some products (`+0.0034` to `+0.0182`) and a slight drop on `water_bottle` (`-0.0258`).
+- **Dataset domain gap:** COCO Captions reflects general real-world scenes rather than studio product photography; keyword filtering can also introduce noisy matches.
+- **Small-LLM prompt enhancement:** `Qwen/Qwen2.5-0.5B-Instruct` adds memory overhead and can drop product attributes, so an explicit validation guard and deterministic fallback are required.
+- **CLIP alignment metric:** OpenCLIP cosine similarity evaluates text-image alignment, not commercial realism or design utility.
 
 ---
 
 ## 📚 References
 
-1. Rombach et al., [High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752), CVPR 2022.
-2. [Stable Diffusion v1.5 — Hugging Face Model Card](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5).
-3. [COCO Dataset](https://cocodataset.org/).
-4. [Hugging Face Diffusers Documentation](https://huggingface.co/docs/diffusers/index).
-5. [OpenCLIP](https://github.com/mlfoundations/open_clip).
+1. Podell et al., [SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis](https://arxiv.org/abs/2307.01952), 2023.
+2. Rombach et al., [High-Resolution Image Synthesis with Latent Diffusion Models](https://arxiv.org/abs/2112.10752), CVPR 2022.
+3. [Stable Diffusion XL Base 1.0 — Hugging Face Model Card](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0).
+4. [Qwen2.5-0.5B-Instruct — Hugging Face Model Card](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct).
+5. [COCO Dataset](https://cocodataset.org/).
+6. [Hugging Face Diffusers Documentation](https://huggingface.co/docs/diffusers/index).
+7. [OpenCLIP](https://github.com/mlfoundations/open_clip).
 
 ---
 
@@ -375,4 +376,4 @@ GitHub: [@PriyanshuPandey008](https://github.com/PriyanshuPandey008)
 
 ---
 
-*Built as an exploration of generative AI, diffusion models, and product-focused image generation.*
+*Built as an exploration of generative AI, diffusion models, LoRA adaptation, and product-focused image generation.*
